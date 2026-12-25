@@ -27,8 +27,8 @@ path = "src/main.rs"
 [dependencies]
 base64 = "0.22.1"
 biodivine-lib-bdd = ">=0.6.2, <1.0.0"
-biodivine-lib-param-bn = ">=0.6.2, <1.0.0"
-biodivine-hctl-model-checker = ">=0.3.4, <1.0.0"
+biodivine-lib-param-bn = ">=0.8.0, <1.0.0"
+biodivine-hctl-model-checker = ">=0.3.5, <1.0.0"
 chrono = "0.4.38"
 clap = { version = "4.1.4", features = ["derive"] }
 csv = "1.3"

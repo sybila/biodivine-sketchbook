@@ -10,7 +10,8 @@ impl ModelState {
     /// `RegulatoryGraph`. Internal numerical IDs are generated from the variable order.
     ///
     /// The conversion might loose some information, as the `RegulatoryGraph` does not support
-    /// all the variants of `Monotonicity` and `Essentiality`. See also [bn_utils::sign_to_monotonicity].
+    /// all the variants of `Essentiality` (it cannot distinguish `False` from `Unknown`).
+    /// See also [bn_utils::essentiality_to_bool].
     /// Metadata like original variable annotations or names, and layout positions are lost.
     ///
     /// Also note that other model components like update or uninterpreted functions are not part
@@ -113,7 +114,7 @@ impl ModelState {
 #[cfg(test)]
 mod tests {
     use crate::sketchbook::model::ModelState;
-    use biodivine_lib_param_bn::RegulatoryGraph;
+    use biodivine_lib_param_bn::{Monotonicity, RegulatoryGraph};
 
     /// Prepare a test model containing only variables and regulations.
     fn prepare_test_model() -> ModelState {
@@ -148,5 +149,24 @@ mod tests {
 
         let reg_graph_back = model.to_reg_graph();
         assert_eq!(reg_graph, reg_graph_back);
+    }
+
+    #[test]
+    /// Test that `Dual` (non-monotonic) regulations are preserved by the conversion in both
+    /// directions (unlike in older versions of `lib-param-bn`, which could not express them).
+    fn test_dual_regulations_round_trip() {
+        let mut model = ModelState::new_with_vars(vec![("a", "a"), ("b", "b")]).unwrap();
+        model
+            .add_multiple_regulations(vec!["a -> b", "b -* a", "a -|? a"])
+            .unwrap();
+
+        let reg_graph = model.to_reg_graph();
+        let var_a = reg_graph.find_variable("a").unwrap();
+        let var_b = reg_graph.find_variable("b").unwrap();
+        let dual_reg = reg_graph.find_regulation(var_b, var_a).unwrap();
+        assert_eq!(dual_reg.get_monotonicity(), Some(Monotonicity::Dual));
+
+        let model_back = ModelState::from_reg_graph(&reg_graph).unwrap();
+        assert_eq!(model, model_back);
     }
 }

@@ -40,12 +40,12 @@ impl Sketch {
     ///   #!entity_type: ID: #`json_string`#
     /// These entities can be variables, functions, static/dynamic properties, and datasets.
     ///
-    /// Note that Sketchbook supports more options for regulation monotonicity/essentiality
-    /// than the standard AEON format allows. These specialized (e.g., dual) regulations are
-    /// made unspecified in the AEON core, but provided in full as part of the annotation.
+    /// Note that Sketchbook supports more options for regulation essentiality than the standard
+    /// AEON format allows (it distinguishes `False` from `Unknown`). Such specialized regulation
+    /// types are made unspecified in the AEON core, but provided in full as part of the annotation.
     pub fn to_aeon(&self) -> String {
         // For standard part of aeon format, we use the transformation into aeon BN
-        // This loses some info (specialized regulation types), but that is preserved via annotations
+        // This loses some info (specialized essentiality types), but that is preserved via annotations
         let bn = self.model.to_bn();
         let mut aeon_str = bn.to_string();
 
@@ -104,5 +104,69 @@ impl Sketch {
         file.write_all(aeon_str.as_bytes())
             .map_err(|e| e.to_string())?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::sketchbook::model::Monotonicity;
+    use crate::sketchbook::Sketch;
+    use std::fs::File;
+    use std::io::Read;
+
+    /// Load the test model containing regulations with all combinations of monotonicity
+    /// and essentiality (including dual/non-monotonic regulations).
+    fn load_various_regulations_sketch() -> Sketch {
+        let mut json_sketch_file =
+            File::open("../data/test_data/test_model_various_regulations.json").unwrap();
+        let mut json_contents = String::new();
+        json_sketch_file.read_to_string(&mut json_contents).unwrap();
+        Sketch::from_custom_json(&json_contents).unwrap()
+    }
+
+    #[test]
+    /// Test that dual (non-monotonic) regulations are part of the AEON core when exporting
+    /// (using the standard `-*` syntax), and not just in the annotations.
+    fn export_dual_regulations_natively() {
+        let sketch = load_various_regulations_sketch();
+        let aeon_str = sketch.to_aeon();
+
+        let dual_regs: Vec<_> = aeon_str
+            .lines()
+            .filter(|line| line.contains("-*"))
+            .collect();
+        assert!(dual_regs.contains(&"B -* C"));
+        assert!(dual_regs.contains(&"D -*? B"));
+        assert!(dual_regs.contains(&"D -*? D"));
+    }
+
+    #[test]
+    /// Test that a sketch with dual regulations can be exported to AEON and imported back
+    /// without any loss of information (dual regulations are no longer lost or dependent on
+    /// annotations during the round trip).
+    fn export_and_import_round_trip() {
+        let sketch = load_various_regulations_sketch();
+
+        // Check the model itself (regulations) and not just the exported string.
+        let reg_graph = sketch.model.to_reg_graph();
+        let var_b = reg_graph.find_variable("B").unwrap();
+        let var_c = reg_graph.find_variable("C").unwrap();
+        let reg_bc = reg_graph.find_regulation(var_b, var_c).unwrap();
+        assert_eq!(
+            reg_bc.get_monotonicity(),
+            Some(biodivine_lib_param_bn::Monotonicity::Dual)
+        );
+        assert_eq!(
+            sketch
+                .model
+                .get_regulation_by_str("B", "C")
+                .unwrap()
+                .get_sign(),
+            &Monotonicity::Dual
+        );
+
+        let aeon_str = sketch.to_aeon();
+        let sketch_back = Sketch::from_aeon(&aeon_str).unwrap();
+        assert_eq!(sketch, sketch_back);
     }
 }
