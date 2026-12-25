@@ -39,8 +39,11 @@ impl Sketch {
     /// functions), or completely new components like static/dynamic properties and datasets.
     ///
     /// If there are inconsistencies between annotations and pure AEON format, the annotations
-    /// take precedence. This may arise since Sketchbook provides more types of regulations
-    /// (e.g., dual) than AEON format can handle, and these are saved in the annotations.
+    /// take precedence. This may arise since Sketchbook provides more types of regulation
+    /// essentiality than AEON format can handle, and these are saved in the annotations. It also
+    /// ensures compatibility with files exported by older versions of Sketchbook, which had to
+    /// store dual regulations in annotations as well (since older AEON format could not express
+    /// the `-*` syntax).
     ///
     /// We allow a special case for writing HCTL and FOL properties, compatible with the
     /// original BN sketches prototype format:
@@ -420,8 +423,10 @@ mod tests {
 
     #[test]
     /// Test that importing the same data from aeon and json format results in the same sketch.
-    /// This test involves two models with various non-aeon-compatible regulations (such as
-    /// dual regulations).
+    /// This test involves a model with all variants of regulation monotonicity/essentiality.
+    /// The AEON file uses the legacy format, where dual regulations are only present in the
+    /// annotations (as was necessary with older versions of `lib-param-bn`, which could not
+    /// express the `-*` syntax). The annotations must still take precedence over the AEON core.
     fn full_import_with_various_regulations() {
         let mut aeon_sketch_file =
             File::open("../data/test_data/test_model_various_regulations.aeon".to_string())

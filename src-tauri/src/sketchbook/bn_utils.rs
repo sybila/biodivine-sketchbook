@@ -2,13 +2,12 @@ use crate::sketchbook::model::{Essentiality, Monotonicity};
 use biodivine_lib_param_bn::Monotonicity as Lib_Pbn_Monotonicity;
 
 /// Utility to convert monotonicity enum used by `lib_param_bn` into the type used here.
-///
-/// IMPORTANT: note that `lib-param-bn` currently cannot express `Dual` variant of `Monotonicity`.
 pub fn sign_from_monotonicity(monotonicity: Option<Lib_Pbn_Monotonicity>) -> Monotonicity {
     match monotonicity {
         Some(m) => match m {
             Lib_Pbn_Monotonicity::Activation => Monotonicity::Activation,
             Lib_Pbn_Monotonicity::Inhibition => Monotonicity::Inhibition,
+            Lib_Pbn_Monotonicity::Dual => Monotonicity::Dual,
         },
         None => Monotonicity::Unknown,
     }
@@ -16,15 +15,12 @@ pub fn sign_from_monotonicity(monotonicity: Option<Lib_Pbn_Monotonicity>) -> Mon
 
 /// Utility to convert regulation sign from enum type used in this crate into the type used
 ///  in `lib_param_bn`.
-///
-/// IMPORTANT: note that `lib-param-bn` currently cannot express `Dual` variant of `Monotonicity`.
-/// We convert it to `Unknown` instead.
 pub fn sign_to_monotonicity(regulation_sign: &Monotonicity) -> Option<Lib_Pbn_Monotonicity> {
     match regulation_sign {
         Monotonicity::Activation => Some(Lib_Pbn_Monotonicity::Activation),
         Monotonicity::Inhibition => Some(Lib_Pbn_Monotonicity::Inhibition),
+        Monotonicity::Dual => Some(Lib_Pbn_Monotonicity::Dual),
         Monotonicity::Unknown => None,
-        Monotonicity::Dual => None,
     }
 }
 

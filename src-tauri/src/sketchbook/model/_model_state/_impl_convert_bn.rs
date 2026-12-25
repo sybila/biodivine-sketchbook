@@ -115,8 +115,8 @@ impl ModelState {
     /// there may (by design) be some unused function symbols which can apparently cause issues.
     ///
     /// Note that currently the `BooleanNetwork` class does not support some features of the `ModelState`
-    /// (such as the whole range of regulation types or properties of uninterpreted functions).
-    /// Such details might get lost during the conversion.
+    /// (such as the whole range of regulation essentiality types or properties of uninterpreted
+    /// functions). Such details might get lost during the conversion.
     pub fn to_bn(&self) -> BooleanNetwork {
         // this is a safe combination that cannot result in errors
         self.to_bn_internal(true, true, true).unwrap()
